@@ -258,10 +258,14 @@ export const RecipeDetail = ({
   // A recipe can be reported once, ever. After ANY user reports it,
   // the report box becomes a status notice for everyone: 'open' =
   // waiting for review, 'fixed' / 'dismissed' = already reviewed.
+  // Photo scans can report too - their minted URL still keys the
+  // report, and the snapshot of the stored text is the evidence (there
+  // is no source page to fetch).
+  const isScanRecipe = localRecipe.source === 'scan';
   const [reportStatus, setReportStatus] = useState(null);
   useEffect(() => {
     const sourceUrl = recipe?.url || recipe?.sourceUrl || recipe?.source_url;
-    if (isReadOnly || !userId || !sourceUrl || isInternalUrl(sourceUrl)) return;
+    if (isReadOnly || !userId || !sourceUrl || (isInternalUrl(sourceUrl) && !isScanRecipe)) return;
     let cancelled = false;
     getExtractionReportStatus(sourceUrl).then(status => {
       if (!cancelled) setReportStatus(status);
@@ -284,7 +288,11 @@ export const RecipeDetail = ({
     if (reportImageIssue) parts.push('image');
     if (parts.length === 0) return;
     setReportSending(true);
-    const res = await reportExtractionIssue(userId, localRecipe, `user: ${parts.join(', ')}`);
+    const res = await reportExtractionIssue(
+      userId,
+      localRecipe,
+      `user: ${parts.join(', ')}${isScanRecipe ? ' (scan)' : ''}`
+    );
     setReportSending(false);
     setShowReportModal(false);
     if (res.duplicate) {
@@ -1879,7 +1887,7 @@ export const RecipeDetail = ({
           imported recipes. Snapshots the stored text (+ the page's raw
           ld+json, fetched by this phone) into extraction_reports. */}
       {!isReadOnly && userId && !!(localRecipe.url || localRecipe.sourceUrl || localRecipe.source_url) &&
-        !isInternalUrl(localRecipe.url || localRecipe.sourceUrl || localRecipe.source_url) && (
+        (isScanRecipe || !isInternalUrl(localRecipe.url || localRecipe.sourceUrl || localRecipe.source_url)) && (
         <View style={styles.reportExtractionRow}>
           {reportStatus === 'open' ? (
             <View style={styles.reportExtractionBox}>
@@ -2006,26 +2014,31 @@ export const RecipeDetail = ({
               <View style={styles.reportCheckInfo}>
                 <Text style={styles.reportCheckLabel}>The text</Text>
                 <Text style={styles.reportCheckDesc}>
-                  Weird formatting, repeated or missing ingredients, odd wording
+                  Weird formatting, repeated or missing ingredients, a title that isn't the dish's name
                 </Text>
               </View>
             </TouchableOpacity>
-            <TouchableOpacity
-              style={styles.reportCheckRow}
-              onPress={() => setReportImageIssue(v => !v)}
-            >
-              <Ionicons
-                name={reportImageIssue ? 'checkbox' : 'square-outline'}
-                size={22}
-                color={reportImageIssue ? colors.primary : colors.textSecondary}
-              />
-              <View style={styles.reportCheckInfo}>
-                <Text style={styles.reportCheckLabel}>The image</Text>
-                <Text style={styles.reportCheckDesc}>
-                  Missing, broken, or the wrong picture
-                </Text>
-              </View>
-            </TouchableOpacity>
+            {/* Scans have no source page to pull a replacement image
+                from - their photo is the user's own - so the image
+                option only applies to web/social imports */}
+            {!isScanRecipe && (
+              <TouchableOpacity
+                style={styles.reportCheckRow}
+                onPress={() => setReportImageIssue(v => !v)}
+              >
+                <Ionicons
+                  name={reportImageIssue ? 'checkbox' : 'square-outline'}
+                  size={22}
+                  color={reportImageIssue ? colors.primary : colors.textSecondary}
+                />
+                <View style={styles.reportCheckInfo}>
+                  <Text style={styles.reportCheckLabel}>The image</Text>
+                  <Text style={styles.reportCheckDesc}>
+                    Missing, broken, or the wrong picture
+                  </Text>
+                </View>
+              </TouchableOpacity>
+            )}
             <View style={styles.reportModalButtons}>
               <TouchableOpacity
                 style={styles.reportModalCancel}

@@ -1048,9 +1048,12 @@ export const reportExtractionIssue = async (reporterId, recipe, issueNote = null
       if (existing) return { success: false, duplicate: true, status: existing };
     }
 
-    const caption = sourceCaption || await fetchReportCaption(sourceUrl);
+    // Scans and customs have app-minted URLs - there is no page to
+    // fetch, the snapshot of the stored text is the whole evidence
+    const internalSource = isInternalUrl(sourceUrl);
+    const caption = sourceCaption || (internalSource ? null : await fetchReportCaption(sourceUrl));
     // Instagram pages carry no recipe ld+json - skip that fetch
-    const ld = caption ? null : await fetchRawLdJson(sourceUrl);
+    const ld = (caption || internalSource) ? null : await fetchRawLdJson(sourceUrl);
     const rawLdJson = ld?.json || null;
 
     const displayedImage = recipe.image_url || recipe.imageUrl || null;
@@ -1066,6 +1069,9 @@ export const reportExtractionIssue = async (reporterId, recipe, issueNote = null
       raw_ld_json: rawLdJson,
       recipe_snapshot: {
         title: recipe.title || null,
+        // 'scan' | 'manual' | null - tells the fixer whether there is
+        // a source page at all
+        ...(recipe.source ? { source: recipe.source } : {}),
         servings: recipe.servings || null,
         total_time: recipe.total_time || recipe.totalTime || null,
         // What the reporter's app is actually displaying - without it an

@@ -120,6 +120,7 @@ Rules:
   (e.g. "Partial recipe: instructions not visible in the photo"). Never
   invent the missing parts.
 - A recipe continuing across multiple photos is ONE recipe - merge its pages in order. Only output multiple entries for genuinely distinct recipes.
+- title must be the DISH'S NAME as a cook would call it (e.g. "Buttermilk Pancakes"), never a page or section heading, a chapter name, a ratio line, or boilerplate like "Basic Ratio and Ingredients". If the page prints no usable dish name, derive a short descriptive one from the main ingredients and method, and add a warning "title inferred - source had none".
 - Preserve exact quantities and wording from the source. Do not invent ingredients or steps that are not visible.
 - Use ingredient section names from the source when present (e.g. "For the sauce"); otherwise use one section named "main".
 - Times/servings: only fill what is actually printed; leave "" when absent.
@@ -155,6 +156,7 @@ Extract every distinct recipe and reply with ONLY a JSON object in exactly this 
 Rules:
 - Reply {"found": false} ONLY when the text contains no recipe content at all (e.g. just "recipe in comments" or "link in bio" - add nothing you cannot see).
 - A PARTIAL recipe still counts as found: extract exactly what IS present, set confidence to "low", and add a warning starting with "Partial recipe:" describing what is missing. Never invent the missing parts.
+- title must be the DISH'S NAME as a cook would call it, never a caption opener, hashtag, section heading or boilerplate. If the text names no dish, derive a short descriptive name from the main ingredients and method, and add a warning "title inferred - source had none".
 - Preserve exact quantities and wording. Strip emojis, hashtags and decorative symbols from the output, but keep the cooking content intact.
 - Use ingredient section names from the text when present (e.g. "For the sauce"); otherwise one section named "main".
 - Times/servings: only fill what the text states; leave "" when absent.

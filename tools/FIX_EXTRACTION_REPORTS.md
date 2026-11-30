@@ -101,6 +101,30 @@ WHERE id = '<global_recipe_id>';
 `fresh_image_url` null means every mirror method failed on the
 reporter's device - fall back to the manual route above.
 
+## Scan reports (photo-scanned recipes)
+
+Scans can file reports too (since 30 Nov 2026): `issue_note` ends in
+`(scan)` and `recipe_snapshot.source` is `'scan'`. Their `source_url`
+is an app-minted internal URL - there is NO source page, no
+`raw_ld_json`, and the image option is hidden (the photo is the
+user's own). The snapshot of the stored text is the entire evidence,
+and the fix is a direct cleanup of it:
+
+- Clean the ingredients/instructions in place: merged lines, OCR
+  artifacts, numbering baked into text, repeated items - the same
+  formatting rules as web imports, minus any source to compare
+  against. When the text is ambiguous, prefer leaving it over
+  guessing; the user can edit their own copy.
+- ALWAYS sanity-check the TITLE. Scans have shipped page headings as
+  titles (real case: "Basic Ratio and Ingredients"). A title that is
+  not a plausible dish name gets replaced with a short descriptive
+  one derived from the ingredients and method.
+- The method fix targets the **extract-recipe Edge Function prompt**
+  (both PROMPT and TEXT_PROMPT carry a title rule), not
+  RecipeExtractor.js - scans never touch the web extractor. A prompt
+  change needs Daniel to redeploy:
+  `npx supabase functions deploy extract-recipe`
+
 ## Auto-filed failure reports
 
 Total extraction failures file themselves - `issue_note` starts with
